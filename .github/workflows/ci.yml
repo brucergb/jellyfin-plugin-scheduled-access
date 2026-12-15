@@ -1,7 +1,8 @@
 # CI del plugin. Es copia de las plantillas dotnet.yml y trivy.yml de ci-plantillas (privado): un repo
-# público no puede llamar workflows reutilizables de un repo privado. Sin SonarQube: el runner de casa
-# no corre trabajos de repos públicos; el análisis lo hacen StyleCop, SerilogAnalyzer y
-# MultithreadingAnalyzer al compilar (advertencias como errores).
+# público no puede llamar workflows reutilizables de un repo privado. El runner de casa no corre trabajos
+# de repos públicos: SonarQube se corre a mano desde el servidor (sonar-publico en ci-plantillas), que baja
+# main por su cuenta y publica el check "SonarQube (OMV)" en el commit. Al compilar, además, StyleCop,
+# SerilogAnalyzer y MultithreadingAnalyzer cuentan como errores.
 name: CI
 
 on:
