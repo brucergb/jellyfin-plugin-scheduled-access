@@ -161,15 +161,15 @@
                 // inicio == fin como dia completo, y 08:00-00:00 como "de las
                 // ocho a medianoche", porque la franja cruza el limite del dia.
                 function minutesToTime(value) {
-                    var m = Math.max(0, Math.min(1440, parseInt(value, 10) || 0)) % 1440;
+                    var m = Math.max(0, Math.min(1440, Number.parseInt(value, 10) || 0)) % 1440;
                     var h = Math.floor(m / 60);
                     return (h < 10 ? '0' : '') + h + ':' + ((m % 60) < 10 ? '0' : '') + (m % 60);
                 }
 
                 function timeToMinutes(value) {
                     var parts = String(value || '00:00').split(':');
-                    var h = parseInt(parts[0], 10) || 0;
-                    var m = parseInt(parts[1], 10) || 0;
+                    var h = Number.parseInt(parts[0], 10) || 0;
+                    var m = Number.parseInt(parts[1], 10) || 0;
                     return Math.max(0, Math.min(1439, (h * 60) + m));
                 }
 
@@ -361,7 +361,7 @@
                         // Un valor absurdo aqui adelantaria el despertar del
                         // vigilante hasta hacerlo continuo, asi que se acota.
                         config.WarningMinutes = Math.max(0, Math.min(120,
-                            parseInt(page.querySelector('#WarningMinutes').value, 10) || 0));
+                            Number.parseInt(page.querySelector('#WarningMinutes').value, 10) || 0));
                         config.Rules = collectRules();
 
                         ApiClient.updatePluginConfiguration(pluginUniqueId, config).then(function (result) {
