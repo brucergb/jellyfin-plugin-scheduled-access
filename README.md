@@ -55,7 +55,7 @@ The DLL is pure IL, so the architecture (x86_64, ARM) is irrelevant — only the
 | Field | Value |
 |---|---|
 | Name | `Scheduled Access` (or whatever you like) |
-| URL | `https://raw.githubusercontent.com/bruce-rgb/jellyfin-plugin-scheduled-access/main/manifest.json` |
+| URL | `https://raw.githubusercontent.com/brucergb/jellyfin-plugin-scheduled-access/main/manifest.json` |
 
 **2. Install it.** Switch to the ***Catalog*** tab — not *Repositories*, which only lists sources — and look for **Scheduled Access** under the *General* category.
 
@@ -71,7 +71,7 @@ Prefer this over copying files by hand: the folder is created by the service its
 
 ### Manual installation
 
-Download the `.zip` from [Releases](https://github.com/bruce-rgb/jellyfin-plugin-scheduled-access/releases), extract it into a folder under `<datadir>/plugins/` and restart. Per-platform details, including Docker, are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
+Download the `.zip` from [Releases](https://github.com/brucergb/jellyfin-plugin-scheduled-access/releases), extract it into a folder under `<datadir>/plugins/` and restart. Per-platform details, including Docker, are in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 ---
 

@@ -37,7 +37,7 @@
 param(
     [string]$Version = '1.0.0.0',
     [string]$TargetAbi = '12.0.0.0',
-    [string]$Repo = 'bruce-rgb/jellyfin-plugin-scheduled-access',
+    [string]$Repo = 'brucergb/jellyfin-plugin-scheduled-access',
     [string]$Changelog = 'Version inicial.'
 )
 
@@ -96,7 +96,7 @@ $meta = [ordered]@{
     guid        = $pluginGuid
     name        = 'Scheduled Access'
     overview    = 'Restricciones de contenido por dia de la semana'
-    owner       = 'bruce-rgb'
+    owner       = 'brucergb'
     targetAbi   = $TargetAbi
     timestamp   = (Get-Date).ToUniversalTime().ToString('yyyy-MM-ddTHH:mm:ss.fffffff') + 'Z'
     version     = $Version
@@ -157,7 +157,7 @@ if ($null -eq $plugin) {
         name        = 'Scheduled Access'
         description = 'Restringe que contenido ve cada usuario segun el dia de la semana, usando las etiquetas de la biblioteca.'
         overview    = 'Restricciones de contenido por dia de la semana'
-        owner       = 'bruce-rgb'
+        owner       = 'brucergb'
         category    = 'General'
         imageUrl    = ''
         versions    = @()
