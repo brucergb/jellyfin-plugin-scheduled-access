@@ -304,6 +304,21 @@ The release workflow runs `dotnet test` before packaging: a broken release is fa
 
 > Note that `dotnet publish` targets the plugin `.csproj`, not the `.sln`. Publishing the solution would drag the test assembly into the output.
 
+### Continuous integration
+
+Every push to `main` and every pull request runs `.github/workflows/ci.yml`:
+
+- **Build and tests**: `dotnet build -warnaserror` (StyleCop, SerilogAnalyzer and MultithreadingAnalyzer run as part of the build, so any analyzer warning fails it) and `dotnet test` with coverage. Test results and the Cobertura report are kept as the `reportes` artifact for a week.
+- **Security**: Trivy scans the resolved NuGet dependencies (`obj/project.assets.json`) for known HIGH/CRITICAL vulnerabilities, plus secrets and misconfigurations.
+
+Dependabot proposes monthly updates for the actions and NuGet packages, except `Jellyfin.*`: those move by hand together with `targetAbi`, because each major Jellyfin version is a new plugin release. Every action, here and in `release.yml`, is pinned to a commit SHA.
+
+Run the same checks locally before pushing:
+
+```bash
+dotnet build -c Release -warnaserror && dotnet test -c Release --no-build
+```
+
 ---
 
 ## Deploying locally

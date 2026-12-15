@@ -1,0 +1,15 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: monthly }
+    groups:
+      acciones: { patterns: ["*"] }
+  - package-ecosystem: nuget
+    directory: /
+    schedule: { interval: monthly }
+    # Jellyfin.* se sube a mano junto con targetAbi (cada versión mayor de Jellyfin es un release del plugin).
+    ignore:
+      - dependency-name: "Jellyfin.*"
+    groups:
+      nuget: { patterns: ["*"] }
