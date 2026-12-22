@@ -9,6 +9,14 @@
     "imageUrl": "",
     "versions": [
       {
+        "version": "1.5.1.0",
+        "changelog": "### Changed\n- The configuration page is split into three tabs: General, Rules and Seasonal\n  libraries. Save applies to all of them at once.\n- Each rule and seasonal library is now a single line that says what it does.\n  Click it to edit.\n\n### Fixed\n- On phones, the end time of a rule no longer runs off the screen.\n",
+        "targetAbi": "12.0.0.0",
+        "sourceUrl": "https://github.com/brucergb/jellyfin-plugin-scheduled-access/releases/download/v1.5.1.0/scheduled-access_1.5.1.0.zip",
+        "checksum": "176ea74dcfd0ec13e33af9991f525825",
+        "timestamp": "2026-12-22 12:56:46"
+      },
+      {
         "version": "1.5.0.0",
         "changelog": "### Added\n- Seasonal libraries. Pick a library and the dates it is visible, for example\n  December 1 to 31, and it stays hidden the rest of the year. It repeats every\n  year, can run past New Year, and applies to everyone or only to the users\n  you choose. No rule can reveal a library that is out of season.\n\n### Changed\n- Tags or library access you edit in a user's settings while a restriction is\n  in force are now kept. Before, the plugin overwrote them on its next pass.\n\n### Notes\n- Seasonal libraries apply to administrators too, unless you choose specific\n  users.\n- While one of a user's libraries is out of season, a library you add to the\n  server can take up to an hour to appear for them.\n",
         "targetAbi": "12.0.0.0",
