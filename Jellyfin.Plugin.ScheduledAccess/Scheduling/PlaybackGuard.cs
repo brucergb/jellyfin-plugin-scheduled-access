@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Jellyfin.Plugin.ScheduledAccess.Localization;
 using MediaBrowser.Controller.Configuration;
 using MediaBrowser.Controller.Entities;
+using MediaBrowser.Controller.Library;
 using MediaBrowser.Controller.Session;
 using MediaBrowser.Model.Session;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,7 @@ namespace Jellyfin.Plugin.ScheduledAccess.Scheduling;
 public class PlaybackGuard
 {
     private readonly ISessionManager _sessionManager;
+    private readonly ILibraryManager _libraryManager;
     private readonly IServerConfigurationManager _serverConfiguration;
     private readonly ILogger<PlaybackGuard> _logger;
 
@@ -43,14 +45,17 @@ public class PlaybackGuard
     /// Initializes a new instance of the <see cref="PlaybackGuard"/> class.
     /// </summary>
     /// <param name="sessionManager">Instance of the <see cref="ISessionManager"/> interface.</param>
+    /// <param name="libraryManager">Instance of the <see cref="ILibraryManager"/> interface.</param>
     /// <param name="serverConfiguration">Instance of the <see cref="IServerConfigurationManager"/> interface.</param>
     /// <param name="logger">Instance of the <see cref="ILogger{TCategoryName}"/> interface.</param>
     public PlaybackGuard(
         ISessionManager sessionManager,
+        ILibraryManager libraryManager,
         IServerConfigurationManager serverConfiguration,
         ILogger<PlaybackGuard> logger)
     {
         _sessionManager = sessionManager;
+        _libraryManager = libraryManager;
         _serverConfiguration = serverConfiguration;
         _logger = logger;
     }
@@ -100,13 +105,17 @@ public class PlaybackGuard
             }
 
             var tags = item.GetInheritedTags();
-            var libraryId = item.GetTopParent()?.Id ?? Guid.Empty;
+
+            // GetTopParent NO sirve aqui: devuelve la carpeta fisica del disco,
+            // cuyo id no es el de la biblioteca que guardan las reglas. Con el,
+            // ningun item coincidia y se cortaba tambien lo permitido.
+            var libraryIds = _libraryManager.GetCollectionFolders(item).Select(folder => folder.Id).ToArray();
 
             active.TryGetValue(session.UserId, out var rule);
 
             try
             {
-                if (!ContentVisibility.IsAllowed(tags, libraryId, rule))
+                if (!ContentVisibility.IsAllowed(tags, libraryIds, rule))
                 {
                     await StopAsync(session, item, cancellationToken).ConfigureAwait(false);
                     continue;
@@ -119,7 +128,7 @@ public class PlaybackGuard
 
                 upcoming.TryGetValue(session.UserId, out var next);
 
-                if (!ContentVisibility.IsAllowed(tags, libraryId, next))
+                if (!ContentVisibility.IsAllowed(tags, libraryIds, next))
                 {
                     await WarnAsync(session, item, boundary, cancellationToken).ConfigureAwait(false);
                 }

@@ -33,7 +33,7 @@ public class ContentVisibilityTests
     {
         // No active rule means the plugin is not restricting this user, so
         // there is nothing for it to interrupt.
-        Assert.True(ContentVisibility.IsAllowed(["cartoon"], Kids, null));
+        Assert.True(ContentVisibility.IsAllowed(["cartoon"], [Kids], null));
     }
 
     [Fact]
@@ -41,7 +41,7 @@ public class ContentVisibilityTests
     {
         var rule = Rule(TagFilterMode.Block, ["cartoon"]);
 
-        Assert.False(ContentVisibility.IsAllowed(["cartoon", "kids"], Kids, rule));
+        Assert.False(ContentVisibility.IsAllowed(["cartoon", "kids"], [Kids], rule));
     }
 
     [Fact]
@@ -49,7 +49,7 @@ public class ContentVisibilityTests
     {
         var rule = Rule(TagFilterMode.Block, ["cartoon"]);
 
-        Assert.True(ContentVisibility.IsAllowed(["documentary"], Kids, rule));
+        Assert.True(ContentVisibility.IsAllowed(["documentary"], [Kids], rule));
     }
 
     [Fact]
@@ -57,8 +57,8 @@ public class ContentVisibilityTests
     {
         var rule = Rule(TagFilterMode.AllowOnly, ["educational"]);
 
-        Assert.True(ContentVisibility.IsAllowed(["educational"], Kids, rule));
-        Assert.False(ContentVisibility.IsAllowed(["cartoon"], Kids, rule));
+        Assert.True(ContentVisibility.IsAllowed(["educational"], [Kids], rule));
+        Assert.False(ContentVisibility.IsAllowed(["cartoon"], [Kids], rule));
     }
 
     [Fact]
@@ -69,8 +69,8 @@ public class ContentVisibilityTests
         // tagging.
         var rule = Rule(TagFilterMode.AllowOnly, ["educational"]);
 
-        Assert.False(ContentVisibility.IsAllowed([], Kids, rule));
-        Assert.False(ContentVisibility.IsAllowed(null, Kids, rule));
+        Assert.False(ContentVisibility.IsAllowed([], [Kids], rule));
+        Assert.False(ContentVisibility.IsAllowed(null, [Kids], rule));
     }
 
     [Fact]
@@ -81,7 +81,7 @@ public class ContentVisibilityTests
         // perfectly visible in the library.
         var rule = Rule(TagFilterMode.Block, ["Cartoon"]);
 
-        Assert.False(ContentVisibility.IsAllowed(["cartoon"], Kids, rule));
+        Assert.False(ContentVisibility.IsAllowed(["cartoon"], [Kids], rule));
     }
 
     [Fact]
@@ -92,8 +92,8 @@ public class ContentVisibilityTests
         var allowOnly = Rule(TagFilterMode.AllowOnly, []);
         var block = Rule(TagFilterMode.Block, []);
 
-        Assert.True(ContentVisibility.IsAllowed(["anything"], Kids, allowOnly));
-        Assert.True(ContentVisibility.IsAllowed(["anything"], Kids, block));
+        Assert.True(ContentVisibility.IsAllowed(["anything"], [Kids], allowOnly));
+        Assert.True(ContentVisibility.IsAllowed(["anything"], [Kids], block));
     }
 
     [Fact]
@@ -101,8 +101,8 @@ public class ContentVisibilityTests
     {
         var rule = Rule(TagFilterMode.Block, [], Kids);
 
-        Assert.True(ContentVisibility.IsAllowed(["x"], Kids, rule));
-        Assert.False(ContentVisibility.IsAllowed(["x"], Movies, rule));
+        Assert.True(ContentVisibility.IsAllowed(["x"], [Kids], rule));
+        Assert.False(ContentVisibility.IsAllowed(["x"], [Movies], rule));
     }
 
     [Fact]
@@ -112,9 +112,9 @@ public class ContentVisibilityTests
         // the tag filter rejects the item.
         var rule = Rule(TagFilterMode.AllowOnly, ["educational"], Kids);
 
-        Assert.True(ContentVisibility.IsAllowed(["educational"], Kids, rule));
-        Assert.False(ContentVisibility.IsAllowed(["cartoon"], Kids, rule));
-        Assert.False(ContentVisibility.IsAllowed(["educational"], Movies, rule));
+        Assert.True(ContentVisibility.IsAllowed(["educational"], [Kids], rule));
+        Assert.False(ContentVisibility.IsAllowed(["cartoon"], [Kids], rule));
+        Assert.False(ContentVisibility.IsAllowed(["educational"], [Movies], rule));
     }
 
     [Fact]
@@ -125,8 +125,18 @@ public class ContentVisibilityTests
         // watching. The tag filter still applies.
         var rule = Rule(TagFilterMode.Block, ["cartoon"], Kids);
 
-        Assert.True(ContentVisibility.IsAllowed(["documentary"], Guid.Empty, rule));
-        Assert.False(ContentVisibility.IsAllowed(["cartoon"], Guid.Empty, rule));
+        Assert.True(ContentVisibility.IsAllowed(["documentary"], [], rule));
+        Assert.False(ContentVisibility.IsAllowed(["cartoon"], [], rule));
+    }
+
+    [Fact]
+    public void SharingOneAllowedLibraryIsEnough()
+    {
+        // Two libraries can point at the same folder. Jellyfin shows the item
+        // through either of them, so one allowed library must be enough.
+        var rule = Rule(TagFilterMode.Block, [], Movies);
+
+        Assert.True(ContentVisibility.IsAllowed([], [Kids, Movies], rule));
     }
 
     [Fact]
@@ -136,6 +146,6 @@ public class ContentVisibilityTests
         // enforcer does with the policy.
         var rule = Rule(TagFilterMode.Block, ["cartoon"]);
 
-        Assert.True(ContentVisibility.IsAllowed(["documentary"], Movies, rule));
+        Assert.True(ContentVisibility.IsAllowed(["documentary"], [Movies], rule));
     }
 }

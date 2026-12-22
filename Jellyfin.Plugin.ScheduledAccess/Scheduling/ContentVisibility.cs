@@ -32,17 +32,20 @@ public static class ContentVisibility
     /// Indica si la regla permite ver el item.
     /// </summary>
     /// <param name="tags">Etiquetas del item, incluidas las heredadas.</param>
-    /// <param name="libraryId">
-    /// Biblioteca a la que pertenece el item. <see cref="Guid.Empty"/> si no se
-    /// ha podido determinar, en cuyo caso el filtro por bibliotecas no aplica.
+    /// <param name="libraryIds">
+    /// Bibliotecas a las que pertenece el item: pueden ser varias si comparten
+    /// carpeta. Vacio si no se han podido determinar, en cuyo caso el filtro
+    /// por bibliotecas no aplica.
     /// </param>
     /// <param name="rule">
     /// Regla vigente para el usuario, o <c>null</c> si no hay ninguna, que es
     /// tanto como decir que el plugin no le esta restringiendo nada.
     /// </param>
     /// <returns><c>true</c> si el item puede verse.</returns>
-    public static bool IsAllowed(IReadOnlyList<string>? tags, Guid libraryId, ScheduleRule? rule)
+    public static bool IsAllowed(IReadOnlyList<string>? tags, IReadOnlyCollection<Guid> libraryIds, ScheduleRule? rule)
     {
+        ArgumentNullException.ThrowIfNull(libraryIds);
+
         if (rule is null)
         {
             return true;
@@ -52,8 +55,8 @@ public static class ContentVisibility
         // cortar por sospecha es peor que dejar terminar de mas: el filtro de
         // bibliotecas simplemente no se aplica.
         if (rule.LibraryIds.Length > 0
-            && libraryId != Guid.Empty
-            && Array.IndexOf(rule.LibraryIds, libraryId) < 0)
+            && libraryIds.Count > 0
+            && !libraryIds.Intersect(rule.LibraryIds).Any())
         {
             return false;
         }

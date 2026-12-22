@@ -8,6 +8,13 @@ not for the person who wrote the code.
 Headings must stay at `## <version>` with the four-part version exactly as
 tagged, because the workflow extracts the section by matching that line.
 
+## 1.4.1.0
+
+### Fixed
+- With "Stop playback when a rule hides what is playing" turned on, a rule
+  limited to certain libraries also stopped content from the libraries it
+  allows. Rules that only use tags were not affected.
+
 ## 1.4.0.0
 
 ### Changed
