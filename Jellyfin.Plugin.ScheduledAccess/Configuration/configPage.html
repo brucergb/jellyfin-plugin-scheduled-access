@@ -9,7 +9,39 @@
          data-require="emby-input,emby-button,emby-select,emby-checkbox">
         <div data-role="content">
             <div class="content-primary">
-                <form id="ScheduledAccessConfigForm">
+                <style>
+                    .saTabs { display: flex; flex-wrap: wrap; gap: .5em; margin-bottom: 1.5em; border-bottom: 1px solid rgba(128,128,128,.4); }
+                    .saTab { background: none; border: 0; border-bottom: 3px solid transparent; color: inherit; cursor: pointer; font: inherit; opacity: .7; padding: .8em 1em; }
+                    .saTab[aria-selected="true"] { border-bottom-color: #00a4dc; opacity: 1; }
+                    .saEntry { border: 1px solid rgba(128,128,128,.4); border-radius: 4px; margin-bottom: .6em; }
+                    .saEntry > summary { cursor: pointer; padding: 1em; overflow-wrap: anywhere; }
+                    .saEntry > div { padding: .5em 1em 1em; }
+                    .saChecks { display: flex; flex-wrap: wrap; margin: .5em 0; }
+                    .saChecks > label { margin-right: 1.5em; width: auto; }
+                    .saSave { bottom: 0; padding-top: .5em; position: sticky; z-index: 1; }
+                    .saSave > button { margin: 0; }
+                    .saRange { display: flex; flex-wrap: wrap; gap: .6em 1.5em; }
+                    .saRange > div { align-items: center; display: flex; gap: .6em; }
+                    .saRange > div > span { min-width: 3.2em; }
+                    @media (max-width: 40em) {
+                        .saTabs { flex-wrap: nowrap; gap: 0; }
+                        .saTab { padding: .8em .5em; }
+                    }
+                </style>
+                <!-- novalidate: un campo invalido en una pestania oculta haria que
+                     el navegador bloqueara el guardado sin decir nada. Todos los
+                     valores se acotan al guardar. -->
+                <form id="ScheduledAccessConfigForm" novalidate>
+                    <div class="saTabs" role="tablist">
+                        <button type="button" class="saTab" role="tab" id="TabGeneral" aria-controls="PanelGeneral" aria-selected="true">
+                            <span data-localize="TabGeneral">General</span></button>
+                        <button type="button" class="saTab" role="tab" id="TabRules" aria-controls="PanelRules" aria-selected="false" tabindex="-1">
+                            <span data-localize="Rules">Rules</span> <span id="RulesCount"></span></button>
+                        <button type="button" class="saTab" role="tab" id="TabSeasons" aria-controls="PanelSeasons" aria-selected="false" tabindex="-1">
+                            <span data-localize="Seasons">Seasonal libraries</span> <span id="SeasonsCount"></span></button>
+                    </div>
+
+                    <div id="PanelGeneral" role="tabpanel" aria-labelledby="TabGeneral">
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="Enabled" name="Enabled" type="checkbox" is="emby-checkbox" />
@@ -44,7 +76,9 @@
                         </div>
                     </div>
 
-                    <h3 data-localize="Rules">Rules</h3>
+                    </div>
+
+                    <div id="PanelRules" role="tabpanel" aria-labelledby="TabRules" hidden>
                     <div class="fieldDescription" style="margin-bottom:1em;" data-localize="RulesDescription">
                         Each rule applies to one user on the days you check. Tags are inherited from parent
                         folders and collections, so you can tag a whole folder instead of item by item.
@@ -56,10 +90,12 @@
                         <span data-localize="AddRule">Add rule</span>
                     </button>
 
-                    <h3 style="margin-top:2em;" data-localize="Seasons">Seasonal libraries</h3>
+                    </div>
+
+                    <div id="PanelSeasons" role="tabpanel" aria-labelledby="TabSeasons" hidden>
                     <div class="fieldDescription" style="margin-bottom:1em;" data-localize="SeasonsDescription">
                         These libraries are only visible between the dates you set, every year, and hidden the
-                        rest of the time. They combine with the rules above: no rule can reveal a library that
+                        rest of the time. They combine with your rules: no rule can reveal a library that
                         is out of season. Administrators are included.
                     </div>
 
@@ -69,8 +105,9 @@
                         <span data-localize="AddSeason">Add seasonal library</span>
                     </button>
 
-                    <br />
-                    <div>
+                    </div>
+
+                    <div class="saSave">
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
                             <span data-localize="Save">Save</span>
                         </button>
@@ -206,6 +243,113 @@
                         String(b || '').replace(/-/g, '').toLowerCase();
                 }
 
+                function selectTab(tab) {
+                    Array.prototype.forEach.call(page.querySelectorAll('.saTab'), function (t) {
+                        var selected = t === tab;
+                        t.setAttribute('aria-selected', String(selected));
+                        t.tabIndex = selected ? 0 : -1;
+                        page.querySelector('#' + t.getAttribute('aria-controls')).hidden = !selected;
+                    });
+                }
+
+                function updateCounts() {
+                    page.querySelector('#RulesCount').textContent = '(' + container.children.length + ')';
+                    page.querySelector('#SeasonsCount').textContent = '(' + seasonsContainer.children.length + ')';
+                }
+
+                function checkedLabels(row, selector) {
+                    return Array.prototype.filter
+                        .call(row.querySelectorAll(selector), function (c) { return c.checked; })
+                        .map(function (c) { return c.closest('label').textContent.trim(); });
+                }
+
+                // Lun-Vie en vez de los cinco dias. La semana empieza en lunes
+                // para que el fin de semana quede junto.
+                function summarizeDays(row) {
+                    var on = [1, 2, 3, 4, 5, 6, 0].map(function (d) {
+                        return row.querySelector('.ruleDay[value="' + DAY_KEYS[d][0] + '"]').checked
+                            ? translate(DAY_KEYS[d][1], DAY_KEYS[d][2]) : null;
+                    });
+                    if (on.every(Boolean)) {
+                        return translate('EveryDay', 'Every day');
+                    }
+
+                    var runs = [];
+                    on.forEach(function (name, i) {
+                        if (!name) {
+                            return;
+                        }
+                        if (i > 0 && on[i - 1]) {
+                            runs[runs.length - 1][1] = name;
+                        } else {
+                            runs.push([name]);
+                        }
+                    });
+                    return runs.map(function (run) { return run.join('–'); }).join(', ') ||
+                        translate('NoDays', 'No days checked');
+                }
+
+                function summarizeRule(row) {
+                    var start = row.querySelector('.ruleStart').value || '00:00';
+                    var end = row.querySelector('.ruleEnd').value || '00:00';
+                    var user = row.querySelector('.ruleUser').selectedOptions[0];
+                    var tags = row.querySelector('.ruleTags').value.trim();
+                    var parts = [
+                        user ? user.textContent : '',
+                        summarizeDays(row),
+                        start === end ? translate('WholeDay', 'Whole day') : start + '–' + end
+                    ];
+                    var names = checkedLabels(row, '.ruleLibrary');
+                    if (names.length) {
+                        parts.push(translate('Libraries', 'Libraries') + ': ' + names.join(', '));
+                    }
+                    if (tags) {
+                        parts.push((row.querySelector('.ruleMode').value === 'AllowOnly'
+                            ? translate('SummaryOnly', 'Shows only') : translate('SummaryHides', 'Hides')) + ': ' + tags);
+                    }
+                    return parts;
+                }
+
+                function summarizeSeason(row) {
+                    function date(prefix) {
+                        var month = Number.parseInt(row.querySelector('.' + prefix + 'Month').value, 10);
+                        var day = clampDay(month, row.querySelector('.' + prefix + 'Day').value);
+                        return new Date(2000, month - 1, day).toLocaleDateString(language, { month: 'long', day: 'numeric' });
+                    }
+                    return [
+                        row.querySelector('.seasonLibrary').selectedOptions[0].textContent,
+                        date('seasonStart') + ' – ' + date('seasonEnd'),
+                        checkedLabels(row, '.seasonUser').join(', ') || translate('Everyone', 'Everyone')
+                    ];
+                }
+
+                // Mete los campos en una entrada plegable cuyo titulo resume lo
+                // que hay dentro y se rehace con cada cambio.
+                function addEntry(parent, className, html, summarize, open) {
+                    var row = document.createElement('details');
+                    row.className = className + ' saEntry';
+                    row.open = open;
+                    row.innerHTML = '<summary></summary><div>' + html + '</div>';
+
+                    function refresh() {
+                        // textContent y no innerHTML: lleva nombres y etiquetas
+                        // escritos por el usuario.
+                        row.querySelector('summary').textContent = summarize(row).join(' · ');
+                    }
+
+                    row.querySelector('.saRemove').addEventListener('click', function () {
+                        row.remove();
+                        updateCounts();
+                    });
+                    row.addEventListener('input', refresh);
+                    row.addEventListener('change', refresh);
+
+                    parent.appendChild(row);
+                    applyTranslations(row);
+                    refresh();
+                    updateCounts();
+                }
+
                 function escapeHtml(value) {
                     return String(value).replace(/[&<>"']/g, function (c) {
                         return '&#' + c.charCodeAt(0) + ';';
@@ -235,11 +379,7 @@
                         clampDay(month, day) + '" />';
                 }
 
-                function renderSeason(season) {
-                    var row = document.createElement('div');
-                    row.className = 'ScheduledAccessSeason';
-                    row.style.cssText = 'border:1px solid rgba(128,128,128,.4);border-radius:4px;padding:1em;margin-bottom:1em;';
-
+                function renderSeason(season, open) {
                     var known = libraries.some(function (lib) { return sameGuid(lib.ItemId, season.LibraryId); });
                     var libraryOptions = libraries.map(function (lib) {
                         return '<option value="' + toGuid(lib.ItemId) + '"' +
@@ -258,21 +398,21 @@
                     var selectedUsers = season.UserIds || [];
                     var userBoxes = users.map(function (u) {
                         var checked = selectedUsers.some(function (id) { return sameGuid(id, u.Id); }) ? ' checked' : '';
-                        return '<label class="emby-checkbox-label" style="display:inline-block;margin-right:1em;">' +
+                        return '<label class="emby-checkbox-label" >' +
                             '<input type="checkbox" is="emby-checkbox" class="seasonUser" value="' + toGuid(u.Id) + '"' + checked + ' />' +
                             '<span>' + escapeHtml(u.Name) + '</span></label>';
                     }).join('');
 
-                    row.innerHTML =
+                    var html =
                         '<div class="selectContainer">' +
                             '<label class="selectLabel" data-localize="Library">Library</label>' +
                             '<select is="emby-select" class="seasonLibrary emby-select-withcolor emby-select">' + libraryOptions + '</select>' +
                         '</div>' +
                         '<div class="inputContainer">' +
                             '<label class="inputLabel inputLabelUnfocused" data-localize="VisibleBetween">Visible between</label>' +
-                            '<div style="display:flex;flex-wrap:wrap;gap:1em;align-items:center;">' +
-                                '<span data-localize="From">From</span>' + dateFields('seasonStart', season.StartMonth, season.StartDay) +
-                                '<span data-localize="To">To</span>' + dateFields('seasonEnd', season.EndMonth, season.EndDay) +
+                            '<div class="saRange">' +
+                                '<div><span data-localize="From">From</span>' + dateFields('seasonStart', season.StartMonth, season.StartDay) + '</div>' +
+                                '<div><span data-localize="To">To</span>' + dateFields('seasonEnd', season.EndMonth, season.EndDay) + '</div>' +
                             '</div>' +
                             '<div class="fieldDescription" data-localize="VisibleBetweenDescription">' +
                                 'Both days are included. If the end comes before the start, the season runs into ' +
@@ -281,20 +421,15 @@
                         '</div>' +
                         '<div class="inputContainer">' +
                             '<label class="inputLabel inputLabelUnfocused" data-localize="SeasonUsers">Only for these users</label>' +
-                            '<div style="margin:.5em 0;">' + userBoxes + '</div>' +
+                            '<div class="saChecks">' + userBoxes + '</div>' +
                             '<div class="fieldDescription" data-localize="SeasonUsersDescription">' +
                                 'Check none to apply it to everyone, including users you create later.' +
                             '</div>' +
                         '</div>' +
-                        '<button is="emby-button" type="button" class="raised removeSeason emby-button">' +
+                        '<button is="emby-button" type="button" class="raised saRemove emby-button">' +
                             '<span data-localize="Remove">Remove</span></button>';
 
-                    row.querySelector('.removeSeason').addEventListener('click', function () {
-                        row.remove();
-                    });
-
-                    seasonsContainer.appendChild(row);
-                    applyTranslations(row);
+                    addEntry(seasonsContainer, 'ScheduledAccessSeason', html, summarizeSeason, open);
                 }
 
                 function collectSeasons() {
@@ -317,20 +452,16 @@
                         });
                 }
 
-                function renderRule(rule) {
-                    var row = document.createElement('div');
-                    row.className = 'ScheduledAccessRule';
-                    row.style.cssText = 'border:1px solid rgba(128,128,128,.4);border-radius:4px;padding:1em;margin-bottom:1em;';
-
+                function renderRule(rule, open) {
                     var userOptions = users.map(function (u) {
                         var sel = u.Id === rule.UserId ? ' selected' : '';
-                        return '<option value="' + u.Id + '"' + sel + '>' + u.Name + '</option>';
+                        return '<option value="' + u.Id + '"' + sel + '>' + escapeHtml(u.Name) + '</option>';
                     }).join('');
 
                     var selectedDays = normalizeDays(rule.Days);
                     var dayBoxes = DAY_KEYS.map(function (d) {
                         var checked = selectedDays.indexOf(d[0]) !== -1 ? ' checked' : '';
-                        return '<label class="emby-checkbox-label" style="display:inline-block;margin-right:1em;">' +
+                        return '<label class="emby-checkbox-label" >' +
                             '<input type="checkbox" is="emby-checkbox" class="ruleDay" value="' + d[0] + '"' + checked + ' />' +
                             '<span data-localize="' + d[1] + '">' + d[2] + '</span></label>';
                     }).join('');
@@ -340,29 +471,29 @@
                         var checked = selectedLibraries.some(function (id) {
                             return sameGuid(id, lib.ItemId);
                         }) ? ' checked' : '';
-                        return '<label class="emby-checkbox-label" style="display:inline-block;margin-right:1em;">' +
+                        return '<label class="emby-checkbox-label" >' +
                             '<input type="checkbox" is="emby-checkbox" class="ruleLibrary" value="' +
                             toGuid(lib.ItemId) + '"' + checked + ' />' +
-                            '<span>' + lib.Name + '</span></label>';
+                            '<span>' + escapeHtml(lib.Name) + '</span></label>';
                     }).join('');
 
                     var mode = normalizeMode(rule.Mode);
 
-                    row.innerHTML =
+                    var html =
                         '<div class="selectContainer">' +
                             '<label class="selectLabel" data-localize="User">User</label>' +
                             '<select is="emby-select" class="ruleUser emby-select-withcolor emby-select">' + userOptions + '</select>' +
                         '</div>' +
-                        '<div style="margin:.5em 0 1em 0;">' + dayBoxes + '</div>' +
+                        '<div class="saChecks">' + dayBoxes + '</div>' +
                         '<div class="inputContainer">' +
                             '<label class="inputLabel inputLabelUnfocused" data-localize="TimeSlot">Time slot</label>' +
-                            '<div style="display:flex;gap:1em;align-items:center;">' +
-                                '<span data-localize="From">From</span>' +
+                            '<div class="saRange">' +
+                                '<div><span data-localize="From">From</span>' +
                                 '<input type="time" is="emby-input" class="ruleStart" style="width:auto;" value="' +
-                                    minutesToTime(rule.StartMinutes) + '" />' +
-                                '<span data-localize="To">To</span>' +
+                                    minutesToTime(rule.StartMinutes) + '" /></div>' +
+                                '<div><span data-localize="To">To</span>' +
                                 '<input type="time" is="emby-input" class="ruleEnd" style="width:auto;" value="' +
-                                    minutesToTime(rule.EndMinutes) + '" />' +
+                                    minutesToTime(rule.EndMinutes) + '" /></div>' +
                             '</div>' +
                             '<div class="fieldDescription" data-localize="TimeSlotDescription">' +
                                 'Leave both at 00:00 to cover the whole day. If the end is earlier than the start ' +
@@ -372,7 +503,7 @@
                         '</div>' +
                         '<div class="inputContainer">' +
                             '<label class="inputLabel inputLabelUnfocused" data-localize="Libraries">Libraries</label>' +
-                            '<div style="margin:.5em 0;">' + libraryBoxes + '</div>' +
+                            '<div class="saChecks">' + libraryBoxes + '</div>' +
                             '<div class="fieldDescription" data-localize="LibrariesDescription">' +
                                 'Check none to leave library access untouched. Check some and only those are ' +
                                 'visible while the rule is active; tag filtering still applies inside them.' +
@@ -387,20 +518,15 @@
                         '</div>' +
                         '<div class="inputContainer">' +
                             '<label class="inputLabel inputLabelUnfocused" data-localize="Tags">Tags (comma separated)</label>' +
-                            '<input type="text" is="emby-input" class="ruleTags" value="' + (rule.Tags || []).join(', ') + '" />' +
+                            '<input type="text" is="emby-input" class="ruleTags" value="' + escapeHtml((rule.Tags || []).join(', ')) + '" />' +
                             '<div class="fieldDescription" data-localize="TagsDescription">' +
                                 'In "show only" mode, anything without one of these tags is hidden.' +
                             '</div>' +
                         '</div>' +
-                        '<button is="emby-button" type="button" class="raised removeRule emby-button">' +
+                        '<button is="emby-button" type="button" class="raised saRemove emby-button">' +
                             '<span data-localize="Remove">Remove</span></button>';
 
-                    row.querySelector('.removeRule').addEventListener('click', function () {
-                        row.remove();
-                    });
-
-                    container.appendChild(row);
-                    applyTranslations(row);
+                    addEntry(container, 'ScheduledAccessRule', html, summarizeRule, open);
                 }
 
                 function collectRules() {
@@ -459,13 +585,31 @@
                             page.querySelector('#WarningMinutes').value = config.WarningMinutes || 0;
 
                             container.innerHTML = '';
-                            (config.Rules || []).forEach(renderRule);
+                            (config.Rules || []).forEach(function (rule) { renderRule(rule, false); });
 
                             seasonsContainer.innerHTML = '';
-                            (config.SeasonalLibraries || []).forEach(renderSeason);
+                            (config.SeasonalLibraries || []).forEach(function (season) { renderSeason(season, false); });
+                            updateCounts();
 
                             Dashboard.hideLoadingMsg();
                         });
+                });
+
+                page.querySelector('.saTabs').addEventListener('click', function (e) {
+                    var tab = e.target.closest('.saTab');
+                    if (tab) {
+                        selectTab(tab);
+                    }
+                });
+
+                page.querySelector('.saTabs').addEventListener('keydown', function (e) {
+                    var step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+                    if (step) {
+                        var tabs = Array.prototype.slice.call(page.querySelectorAll('.saTab'));
+                        var next = tabs[(tabs.indexOf(e.target.closest('.saTab')) + step + tabs.length) % tabs.length];
+                        selectTab(next);
+                        next.focus();
+                    }
                 });
 
                 page.querySelector('#AddRule').addEventListener('click', function () {
@@ -480,7 +624,7 @@
                         Days: [],
                         Tags: [],
                         LibraryIds: []
-                    });
+                    }, true);
                 });
 
                 page.querySelector('#AddSeason').addEventListener('click', function () {
@@ -494,7 +638,7 @@
                         EndMonth: 12,
                         EndDay: 31,
                         UserIds: []
-                    });
+                    }, true);
                 });
 
                 page.querySelector('#ScheduledAccessConfigForm').addEventListener('submit', function (e) {

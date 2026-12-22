@@ -8,6 +8,17 @@ not for the person who wrote the code.
 Headings must stay at `## <version>` with the four-part version exactly as
 tagged, because the workflow extracts the section by matching that line.
 
+## 1.5.1.0
+
+### Changed
+- The configuration page is split into three tabs: General, Rules and Seasonal
+  libraries. Save applies to all of them at once.
+- Each rule and seasonal library is now a single line that says what it does.
+  Click it to edit.
+
+### Fixed
+- On phones, the end time of a rule no longer runs off the screen.
+
 ## 1.5.0.0
 
 ### Added

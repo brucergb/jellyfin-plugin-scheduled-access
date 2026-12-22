@@ -4,7 +4,9 @@
 
 Restrict movies, TV shows and other media based on the day and time, using Jellyfin tags and libraries. A user signs in normally, but only sees the content you allow for that moment.
 
-![The plugin's configuration page: toggles to enable day-of-week restrictions and to stop playback when a rule hides what is playing, a field for how many minutes of warning to give, and one rule per user with day checkboxes, a time slot, library checkboxes, a mode selector and a tag list.](docs/images/configuration.png)
+![The Rules tab of the plugin's configuration page. One rule is open, showing its user, day checkboxes, time slot, library checkboxes, mode and tag list. Two more rules are collapsed to a one-line summary each.](docs/images/configuration.png)
+
+![The Seasonal libraries tab, with a Christmas library visible from December 1 to January 6 for everyone.](docs/images/seasonal-libraries.png)
 
 ---
 
@@ -80,9 +82,11 @@ Download the `.zip` from [Releases](https://github.com/brucergb/jellyfin-plugin-
 
 **Dashboard → Plugins → Scheduled Access**
 
-1. Tick *Enable rules and seasonal libraries*.
-2. **Add rule**: pick a user, check the days, set the time slot, optionally check libraries, choose the tag mode and enter comma-separated tags.
-3. Save.
+1. In the *General* tab, tick *Enable rules and seasonal libraries*.
+2. In the *Rules* tab, **Add rule**: pick a user, check the days, set the time slot, optionally check libraries, choose the tag mode and enter comma-separated tags.
+3. Save. One button saves all the tabs.
+
+Each saved rule is shown as one line that sums up what it does; click it to edit.
 
 Changes apply within seconds — saving wakes the plugin immediately, so there's no need to wait for midnight or restart anything.
 
@@ -123,7 +127,7 @@ A rule can also limit which libraries are visible while it's active. The two fil
 
 ### Seasonal libraries
 
-To show a library only at a certain time of the year, use **Add seasonal library**: pick the library and the first and last day it is visible. Outside those dates it is hidden.
+To show a library only at a certain time of the year, go to the *Seasonal libraries* tab and use **Add seasonal library**: pick the library and the first and last day it is visible. Outside those dates it is hidden.
 
 - **Both days are included, and the dates repeat every year.** December 1 to December 31 covers the whole month.
 - **An end before the start runs into the next year**, such as December 1 to January 6.
