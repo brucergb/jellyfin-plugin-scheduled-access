@@ -58,6 +58,40 @@ public class PolicySnapshot
     /// <see cref="HasFolderState"/> es true.
     /// </summary>
     public Guid[] EnabledFolders { get; set; } = Array.Empty<Guid>();
+
+    /// <summary>
+    /// Gets or sets a value indicating whether los campos Applied reflejan lo
+    /// que hay escrito en la politica.
+    /// </summary>
+    /// <remarks>
+    /// Sirve para distinguir los cambios hechos a mano por un administrador de
+    /// los del propio plugin. Se apaga justo antes de escribir la politica y se
+    /// enciende despues: si el servidor cae entre medias no se sabe cual de los
+    /// dos estados quedo, y es mejor no deducir nada que tomar una restriccion
+    /// por un cambio manual. Tampoco lo llevan las instantaneas antiguas.
+    /// </remarks>
+    public bool HasAppliedState { get; set; }
+
+    /// <summary>
+    /// Gets or sets las etiquetas permitidas que escribio el plugin.
+    /// </summary>
+    public string[] AppliedAllowedTags { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Gets or sets las etiquetas bloqueadas que escribio el plugin.
+    /// </summary>
+    public string[] AppliedBlockedTags { get; set; } = Array.Empty<string>();
+
+    /// <summary>
+    /// Gets or sets a value indicating whether el plugin dejo el acceso a todas
+    /// las bibliotecas.
+    /// </summary>
+    public bool AppliedEnableAllFolders { get; set; }
+
+    /// <summary>
+    /// Gets or sets las bibliotecas que escribio el plugin.
+    /// </summary>
+    public Guid[] AppliedEnabledFolders { get; set; } = Array.Empty<Guid>();
 }
 
 #pragma warning restore CA1819

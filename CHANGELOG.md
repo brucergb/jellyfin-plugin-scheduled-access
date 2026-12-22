@@ -8,6 +8,24 @@ not for the person who wrote the code.
 Headings must stay at `## <version>` with the four-part version exactly as
 tagged, because the workflow extracts the section by matching that line.
 
+## 1.5.0.0
+
+### Added
+- Seasonal libraries. Pick a library and the dates it is visible, for example
+  December 1 to 31, and it stays hidden the rest of the year. It repeats every
+  year, can run past New Year, and applies to everyone or only to the users
+  you choose. No rule can reveal a library that is out of season.
+
+### Changed
+- Tags or library access you edit in a user's settings while a restriction is
+  in force are now kept. Before, the plugin overwrote them on its next pass.
+
+### Notes
+- Seasonal libraries apply to administrators too, unless you choose specific
+  users.
+- While one of a user's libraries is out of season, a library you add to the
+  server can take up to an hour to appear for them.
+
 ## 1.4.1.0
 
 ### Fixed

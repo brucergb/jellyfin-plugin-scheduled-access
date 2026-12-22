@@ -115,7 +115,7 @@ public class ScheduleWatcher : BackgroundService
         // el corte esta activado: sin el no hay nada que anunciar.
         var warning = config is not null && config.StopPlayback ? config.WarningMinutes : 0;
 
-        var next = ScheduleResolver.NextWakeUp(rules, moment, warning);
+        var next = ScheduleResolver.NextWakeUp(rules, moment, warning, config?.SeasonalLibraries.Length > 0);
 
         // La espera se mide contra el reloj real, aunque el objetivo salga de
         // moment: entre una cosa y otra puede haber pasado tiempo.

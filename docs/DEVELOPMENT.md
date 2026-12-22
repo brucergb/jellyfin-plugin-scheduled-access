@@ -147,6 +147,23 @@ With the flag, an old snapshot restores tags only, leaves libraries untouched an
 
 Rules saved by earlier versions have no slot in the XML. `EndMinutes` is initialised to a full day so `XmlSerializer` — which leaves absent elements at their initialised value — migrates them to "applies all day" instead of "never applies".
 
+### Seasonal libraries
+
+A `SeasonalLibrary` is not a kind of rule, because it says the opposite: a rule restricts *while* it is active, a season restricts *outside* its dates. Rules also compete (one per user, shortest wins), and a season that competed would lose to any shorter slot and reveal the Christmas library in July. So `PolicyCalculator.Desired` resolves the rule first and **subtracts the out-of-season libraries last**.
+
+- Dates are compared as `month * 100 + day`, so February 29 needs no special case.
+- Seasons only change at midnight, when the watcher already wakes up. `NextWakeUp` just needs the extra warning offset before midnight.
+- **Jellyfin can't express "all libraries except this one"**, so `EnableAllFolders` is expanded into a list, recomputed on every pass. That's why a new library can take up to an hour to appear.
+- **`BlockedMediaFolders` is not an alternative.** When it isn't empty, `Folder.IsVisible` stops checking `EnabledFolders`, which would open every other library to users with limited access.
+
+### Edits made while a restriction is in force
+
+The desired state comes from the snapshot, so an administrator's edit would be overwritten on the next pass. With a library hidden for eleven months, that would make a user's access impossible to change.
+
+The snapshot therefore also records what the plugin last wrote (`Applied*`). If the policy differs from it, `PolicyCalculator.Absorb` moves **only the difference** into the original state. Copying the whole policy would record the restriction as the original.
+
+`HasAppliedState` is cleared and saved before each policy write, and set again after. If the server dies in between, nothing is inferred: missing one edit is recoverable, mistaking a restriction for an edit is not.
+
 ### What drives it: a watcher, not a polling task
 
 Time slots need precision a scheduled task can't give. An interval trigger would fire up to an hour late, and dropping it to minutes would flood the dashboard's task history with hundreds of daily entries.
@@ -233,6 +250,8 @@ Three decisions in there are less obvious than they look:
 
 Warnings are deduplicated per session and item, and forgotten when the boundary they referred to changes. Without that, the hourly drift-correction pass would re-warn every hour it landed inside the window.
 
+An item's libraries come from `ILibraryManager.GetCollectionFolders`, **not** `GetTopParent()`. The latter returns the physical folder on disk, whose id never matches the library ids stored in rules; until 1.4.1.0 that made the guard stop content the rule allowed.
+
 Two limits are structural, not bugs:
 
 - **Clients that don't accept remote control ignore both commands.** The guard checks `SupportsRemoteControl` and `SupportedCommands`, and logs a warning rather than pretending it worked.
@@ -286,7 +305,7 @@ Rules that bite in practice:
 dotnet test
 ```
 
-The suite covers `ScheduleResolver` — when a rule is in force and when the next boundary falls — and `ContentVisibility`, which decides whether a rule allows one specific item. That's deliberately all that is tested: both are pure logic with no server dependencies, and between them they hold every awkward case. The rest of the plugin is mostly orchestration over Jellyfin's own APIs, which is better verified by running it than by mocking it.
+The suite covers `ScheduleResolver` (when a rule is in force and when the next boundary falls), `SeasonResolver` (which libraries are out of season), `PolicyCalculator` (what gets written to a policy, and which manual edits are kept) and `ContentVisibility`, which decides whether one specific item is allowed. That's deliberately all that is tested: they are pure logic with no server dependencies, and between them they hold every awkward case. The rest of the plugin is mostly orchestration over Jellyfin's own APIs, which is better verified by running it than by mocking it.
 
 Cases worth keeping green:
 
@@ -560,7 +579,7 @@ The binary links against GPLv3 packages, so **it is GPLv3**. Distributing it req
 
 ## Known gaps
 
-- **Only `ScheduleResolver` is covered by tests.** The enforcer, the watcher and the snapshot invariants are verified by running them against a real server, not automatically. The invariants are exactly the parts where a regression is silent and irreversible, so they're the obvious next thing to cover.
+- **Only the pure logic is covered by tests.** The enforcer, the watcher and the snapshot invariants are verified by running them against a real server, not automatically. The invariants are exactly the parts where a regression is silent and irreversible, so they're the obvious next thing to cover.
 - The configuration page doesn't validate overlapping slots; it relies on the "shortest wins" rule being understood.
 - Snapshots taken before library support restore tags only, by design (invariant 3).
 - Re-running `package.ps1` for a version that's already published replaces its checksum, and the zip isn't reproducible. The script warns, but nothing stops you.

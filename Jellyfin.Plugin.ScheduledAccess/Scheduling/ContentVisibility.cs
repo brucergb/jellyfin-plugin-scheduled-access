@@ -41,10 +41,22 @@ public static class ContentVisibility
     /// Regla vigente para el usuario, o <c>null</c> si no hay ninguna, que es
     /// tanto como decir que el plugin no le esta restringiendo nada.
     /// </param>
+    /// <param name="hiddenLibraries">Bibliotecas fuera de temporada para el usuario.</param>
     /// <returns><c>true</c> si el item puede verse.</returns>
-    public static bool IsAllowed(IReadOnlyList<string>? tags, IReadOnlyCollection<Guid> libraryIds, ScheduleRule? rule)
+    public static bool IsAllowed(
+        IReadOnlyList<string>? tags,
+        IReadOnlyCollection<Guid> libraryIds,
+        ScheduleRule? rule,
+        IReadOnlyCollection<Guid> hiddenLibraries)
     {
         ArgumentNullException.ThrowIfNull(libraryIds);
+        ArgumentNullException.ThrowIfNull(hiddenLibraries);
+
+        var visibleLibraries = libraryIds.Except(hiddenLibraries).ToArray();
+        if (libraryIds.Count > 0 && visibleLibraries.Length == 0)
+        {
+            return false;
+        }
 
         if (rule is null)
         {
@@ -56,7 +68,7 @@ public static class ContentVisibility
         // bibliotecas simplemente no se aplica.
         if (rule.LibraryIds.Length > 0
             && libraryIds.Count > 0
-            && !libraryIds.Intersect(rule.LibraryIds).Any())
+            && !visibleLibraries.Intersect(rule.LibraryIds).Any())
         {
             return false;
         }

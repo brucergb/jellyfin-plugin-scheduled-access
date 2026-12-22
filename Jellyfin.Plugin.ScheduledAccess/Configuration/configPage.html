@@ -13,10 +13,10 @@
                     <div class="checkboxContainer checkboxContainer-withDescription">
                         <label class="emby-checkbox-label">
                             <input id="Enabled" name="Enabled" type="checkbox" is="emby-checkbox" />
-                            <span data-localize="EnableLabel">Enable day-of-week restrictions</span>
+                            <span data-localize="EnableLabel">Enable rules and seasonal libraries</span>
                         </label>
                         <div class="fieldDescription" data-localize="EnableDescription">
-                            While disabled, the next task run restores every affected user's original tags.
+                            While disabled, the next task run restores every affected user's original access.
                         </div>
                     </div>
 
@@ -56,6 +56,19 @@
                         <span data-localize="AddRule">Add rule</span>
                     </button>
 
+                    <h3 style="margin-top:2em;" data-localize="Seasons">Seasonal libraries</h3>
+                    <div class="fieldDescription" style="margin-bottom:1em;" data-localize="SeasonsDescription">
+                        These libraries are only visible between the dates you set, every year, and hidden the
+                        rest of the time. They combine with the rules above: no rule can reveal a library that
+                        is out of season. Administrators are included.
+                    </div>
+
+                    <div id="SeasonsContainer"></div>
+
+                    <button is="emby-button" type="button" id="AddSeason" class="raised block emby-button">
+                        <span data-localize="AddSeason">Add seasonal library</span>
+                    </button>
+
                     <br />
                     <div>
                         <button is="emby-button" type="submit" class="raised button-submit block emby-button">
@@ -83,6 +96,8 @@
 
                 var page = document.querySelector('#ScheduledAccessConfigPage');
                 var container = page.querySelector('#RulesContainer');
+                var seasonsContainer = page.querySelector('#SeasonsContainer');
+                var language = SUPPORTED[0];
                 var users = [];
                 var libraries = [];
                 var strings = {};
@@ -189,6 +204,117 @@
                 function sameGuid(a, b) {
                     return String(a || '').replace(/-/g, '').toLowerCase() ===
                         String(b || '').replace(/-/g, '').toLowerCase();
+                }
+
+                function escapeHtml(value) {
+                    return String(value).replace(/[&<>"']/g, function (c) {
+                        return '&#' + c.charCodeAt(0) + ';';
+                    });
+                }
+
+                function monthOptions(selected) {
+                    var html = '';
+                    for (var m = 1; m <= 12; m++) {
+                        var name = new Date(2000, m - 1, 1).toLocaleDateString(language, { month: 'long' });
+                        html += '<option value="' + m + '"' + (m === selected ? ' selected' : '') + '>' +
+                            escapeHtml(name) + '</option>';
+                    }
+                    return html;
+                }
+
+                // El 2000 es bisiesto a proposito: el 29 de febrero es valido.
+                function clampDay(month, day) {
+                    var last = new Date(2000, month, 0).getDate();
+                    return Math.max(1, Math.min(last, Number.parseInt(day, 10) || 1));
+                }
+
+                function dateFields(prefix, month, day) {
+                    return '<select is="emby-select" class="' + prefix + 'Month emby-select-withcolor emby-select" style="width:auto;">' +
+                        monthOptions(month) + '</select>' +
+                        '<input type="number" is="emby-input" class="' + prefix + 'Day" style="width:5em;" min="1" max="31" value="' +
+                        clampDay(month, day) + '" />';
+                }
+
+                function renderSeason(season) {
+                    var row = document.createElement('div');
+                    row.className = 'ScheduledAccessSeason';
+                    row.style.cssText = 'border:1px solid rgba(128,128,128,.4);border-radius:4px;padding:1em;margin-bottom:1em;';
+
+                    var known = libraries.some(function (lib) { return sameGuid(lib.ItemId, season.LibraryId); });
+                    var libraryOptions = libraries.map(function (lib) {
+                        return '<option value="' + toGuid(lib.ItemId) + '"' +
+                            (sameGuid(lib.ItemId, season.LibraryId) ? ' selected' : '') + '>' +
+                            escapeHtml(lib.Name) + '</option>';
+                    }).join('');
+
+                    // Si la biblioteca ya no existe hay que decirlo: sin esta
+                    // opcion el select mostraria la primera de la lista, y al
+                    // guardar se ocultaria una biblioteca que nadie eligio.
+                    if (!known) {
+                        libraryOptions += '<option value="' + escapeHtml(season.LibraryId) +
+                            '" selected data-localize="MissingLibrary">(deleted library)</option>';
+                    }
+
+                    var selectedUsers = season.UserIds || [];
+                    var userBoxes = users.map(function (u) {
+                        var checked = selectedUsers.some(function (id) { return sameGuid(id, u.Id); }) ? ' checked' : '';
+                        return '<label class="emby-checkbox-label" style="display:inline-block;margin-right:1em;">' +
+                            '<input type="checkbox" is="emby-checkbox" class="seasonUser" value="' + toGuid(u.Id) + '"' + checked + ' />' +
+                            '<span>' + escapeHtml(u.Name) + '</span></label>';
+                    }).join('');
+
+                    row.innerHTML =
+                        '<div class="selectContainer">' +
+                            '<label class="selectLabel" data-localize="Library">Library</label>' +
+                            '<select is="emby-select" class="seasonLibrary emby-select-withcolor emby-select">' + libraryOptions + '</select>' +
+                        '</div>' +
+                        '<div class="inputContainer">' +
+                            '<label class="inputLabel inputLabelUnfocused" data-localize="VisibleBetween">Visible between</label>' +
+                            '<div style="display:flex;flex-wrap:wrap;gap:1em;align-items:center;">' +
+                                '<span data-localize="From">From</span>' + dateFields('seasonStart', season.StartMonth, season.StartDay) +
+                                '<span data-localize="To">To</span>' + dateFields('seasonEnd', season.EndMonth, season.EndDay) +
+                            '</div>' +
+                            '<div class="fieldDescription" data-localize="VisibleBetweenDescription">' +
+                                'Both days are included. If the end comes before the start, the season runs into ' +
+                                'the next year. Add the library twice to give it two seasons.' +
+                            '</div>' +
+                        '</div>' +
+                        '<div class="inputContainer">' +
+                            '<label class="inputLabel inputLabelUnfocused" data-localize="SeasonUsers">Only for these users</label>' +
+                            '<div style="margin:.5em 0;">' + userBoxes + '</div>' +
+                            '<div class="fieldDescription" data-localize="SeasonUsersDescription">' +
+                                'Check none to apply it to everyone, including users you create later.' +
+                            '</div>' +
+                        '</div>' +
+                        '<button is="emby-button" type="button" class="raised removeSeason emby-button">' +
+                            '<span data-localize="Remove">Remove</span></button>';
+
+                    row.querySelector('.removeSeason').addEventListener('click', function () {
+                        row.remove();
+                    });
+
+                    seasonsContainer.appendChild(row);
+                    applyTranslations(row);
+                }
+
+                function collectSeasons() {
+                    return Array.prototype.map.call(
+                        seasonsContainer.querySelectorAll('.ScheduledAccessSeason'),
+                        function (row) {
+                            var startMonth = Number.parseInt(row.querySelector('.seasonStartMonth').value, 10);
+                            var endMonth = Number.parseInt(row.querySelector('.seasonEndMonth').value, 10);
+
+                            return {
+                                LibraryId: row.querySelector('.seasonLibrary').value,
+                                StartMonth: startMonth,
+                                StartDay: clampDay(startMonth, row.querySelector('.seasonStartDay').value),
+                                EndMonth: endMonth,
+                                EndDay: clampDay(endMonth, row.querySelector('.seasonEndDay').value),
+                                UserIds: Array.prototype.filter
+                                    .call(row.querySelectorAll('.seasonUser'), function (c) { return c.checked; })
+                                    .map(function (c) { return c.value; })
+                            };
+                        });
                 }
 
                 function renderRule(rule) {
@@ -310,7 +436,10 @@
                     Dashboard.showLoadingMsg();
 
                     detectLanguage()
-                        .then(loadStrings)
+                        .then(function (detected) {
+                            language = detected;
+                            return loadStrings(detected);
+                        })
                         .then(function (loaded) {
                             strings = loaded || {};
                             applyTranslations(page);
@@ -332,6 +461,9 @@
                             container.innerHTML = '';
                             (config.Rules || []).forEach(renderRule);
 
+                            seasonsContainer.innerHTML = '';
+                            (config.SeasonalLibraries || []).forEach(renderSeason);
+
                             Dashboard.hideLoadingMsg();
                         });
                 });
@@ -351,6 +483,20 @@
                     });
                 });
 
+                page.querySelector('#AddSeason').addEventListener('click', function () {
+                    if (!libraries.length) {
+                        return;
+                    }
+                    renderSeason({
+                        LibraryId: toGuid(libraries[0].ItemId),
+                        StartMonth: 12,
+                        StartDay: 1,
+                        EndMonth: 12,
+                        EndDay: 31,
+                        UserIds: []
+                    });
+                });
+
                 page.querySelector('#ScheduledAccessConfigForm').addEventListener('submit', function (e) {
                     e.preventDefault();
                     Dashboard.showLoadingMsg();
@@ -363,6 +509,7 @@
                         config.WarningMinutes = Math.max(0, Math.min(120,
                             Number.parseInt(page.querySelector('#WarningMinutes').value, 10) || 0));
                         config.Rules = collectRules();
+                        config.SeasonalLibraries = collectSeasons();
 
                         ApiClient.updatePluginConfiguration(pluginUniqueId, config).then(function (result) {
                             Dashboard.processPluginConfigurationUpdateResult(result);

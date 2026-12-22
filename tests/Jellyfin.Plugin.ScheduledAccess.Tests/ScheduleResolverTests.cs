@@ -296,6 +296,15 @@ public class ScheduleResolverTests
     }
 
     [Fact]
+    public void SeasonsWakeUpBeforeMidnightToWarn()
+    {
+        // A season changes at midnight with no rule boundary there.
+        Assert.Equal(
+            Sunday.AddHours(23).AddMinutes(50) + ScheduleResolver.WakeMargin,
+            ScheduleResolver.NextWakeUp([], Sunday.AddHours(20), 10, true));
+    }
+
+    [Fact]
     public void WakingUpLandsAfterTheBoundary()
     {
         // The regression that made a slot start up to an hour late.

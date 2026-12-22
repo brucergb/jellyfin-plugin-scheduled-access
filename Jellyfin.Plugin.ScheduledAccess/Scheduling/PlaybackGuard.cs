@@ -112,10 +112,11 @@ public class PlaybackGuard
             var libraryIds = _libraryManager.GetCollectionFolders(item).Select(folder => folder.Id).ToArray();
 
             active.TryGetValue(session.UserId, out var rule);
+            var hidden = SeasonResolver.HiddenLibraries(config.SeasonalLibraries, session.UserId, moment);
 
             try
             {
-                if (!ContentVisibility.IsAllowed(tags, libraryIds, rule))
+                if (!ContentVisibility.IsAllowed(tags, libraryIds, rule, hidden))
                 {
                     await StopAsync(session, item, cancellationToken).ConfigureAwait(false);
                     continue;
@@ -127,8 +128,9 @@ public class PlaybackGuard
                 }
 
                 upcoming.TryGetValue(session.UserId, out var next);
+                var hiddenNext = SeasonResolver.HiddenLibraries(config.SeasonalLibraries, session.UserId, boundary);
 
-                if (!ContentVisibility.IsAllowed(tags, libraryIds, next))
+                if (!ContentVisibility.IsAllowed(tags, libraryIds, next, hiddenNext))
                 {
                     await WarnAsync(session, item, boundary, cancellationToken).ConfigureAwait(false);
                 }

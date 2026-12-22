@@ -17,6 +17,7 @@ Restrict movies, TV shows and other media based on the day and time, using Jelly
 - Create weekday/weekend content schedules.
 - Show only a specific library during certain hours of the day.
 - Swap what a kids account can watch between morning and evening.
+- Show a Christmas library only in December.
 - Cut playback off when a slot starts hiding what is on screen, with a warning first.
 
 ---
@@ -79,7 +80,7 @@ Download the `.zip` from [Releases](https://github.com/brucergb/jellyfin-plugin-
 
 **Dashboard → Plugins → Scheduled Access**
 
-1. Tick *Enable day-of-week restrictions*.
+1. Tick *Enable rules and seasonal libraries*.
 2. **Add rule**: pick a user, check the days, set the time slot, optionally check libraries, choose the tag mode and enter comma-separated tags.
 3. Save.
 
@@ -120,6 +121,19 @@ Tags are **inherited from parent folders and collections**, so you can tag a who
 
 A rule can also limit which libraries are visible while it's active. The two filters combine: you can restrict to one library **and** filter by tags inside it. Leaving every library unchecked means library access isn't touched at all.
 
+### Seasonal libraries
+
+To show a library only at a certain time of the year, use **Add seasonal library**: pick the library and the first and last day it is visible. Outside those dates it is hidden.
+
+- **Both days are included, and the dates repeat every year.** December 1 to December 31 covers the whole month.
+- **An end before the start runs into the next year**, such as December 1 to January 6.
+- **It applies to everyone** unless you check specific users. That includes administrators, and users you create later.
+- **No rule can reveal it.** Seasons are applied on top of the rules, so a library that is out of season stays hidden even if an active rule lists it.
+- **A season never grants access.** Someone who couldn't see the library before won't see it in season either.
+- **Add the same library twice** to give it two seasons.
+
+While one of a user's libraries is out of season, a library you add to the server can take up to an hour to appear for them. Saving the plugin's settings makes it immediate.
+
 ### Stopping playback in progress
 
 Restrictions decide what a user can **find and start**. Once a stream is open, Jellyfin does not re-check permissions on it, so a film that was already playing keeps playing even after a rule starts hiding it.
@@ -140,7 +154,7 @@ Starting restricted content is blocked regardless of this setting: it is hidden 
 - **Rules apply to administrator accounts too** (verified on 10.11.11). Unlike other Jellyfin parental controls, tag filtering doesn't exempt admins: if you apply a rule to yourself, you'll see the same trimmed library as anyone else. Be careful not to lock yourself out of content you need.
 - Overlapping slots resolve by "shortest wins", but the configuration page doesn't warn you when they overlap. You have to reason about it yourself.
 - **Stopping playback in progress depends on the client.** A player that doesn't accept remote control keeps playing until the item ends. Nothing can be reached from the server to force it.
-- The plugin does **not** hide content the user has already watched. It schedules by day, time, tag and library only.
+- The plugin does **not** hide content the user has already watched. It schedules by day, time, date, tag and library only.
 - The scheduled task name appears in English regardless of your language. Jellyfin exposes a task's name as a single server-wide string, not per user, so it can't be localised. The configuration page itself is localised (English and Spanish).
 
 ---

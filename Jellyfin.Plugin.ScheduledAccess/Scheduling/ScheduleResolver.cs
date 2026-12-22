@@ -151,11 +151,16 @@ public static class ScheduleResolver
     /// <param name="rules">Reglas configuradas.</param>
     /// <param name="moment">Instante de referencia.</param>
     /// <param name="warningMinutes">Minutos de adelanto. Cero no adelanta nada.</param>
+    /// <param name="warnBeforeMidnight">
+    /// Si tambien hay que adelantarse a la medianoche. Hace falta con
+    /// bibliotecas de temporada, que cambian ahi sin que ninguna regla tenga un
+    /// limite.
+    /// </param>
     /// <returns>El siguiente instante en que hay algo que hacer.</returns>
-    public static DateTime NextWakeUp(IEnumerable<ScheduleRule> rules, DateTime moment, int warningMinutes)
-        => NextAfter(Boundaries(rules, warningMinutes), moment) + WakeMargin;
+    public static DateTime NextWakeUp(IEnumerable<ScheduleRule> rules, DateTime moment, int warningMinutes, bool warnBeforeMidnight = false)
+        => NextAfter(Boundaries(rules, warningMinutes, warnBeforeMidnight), moment) + WakeMargin;
 
-    private static SortedSet<int> Boundaries(IEnumerable<ScheduleRule> rules, int warningMinutes)
+    private static SortedSet<int> Boundaries(IEnumerable<ScheduleRule> rules, int warningMinutes, bool warnBeforeMidnight = false)
     {
         ArgumentNullException.ThrowIfNull(rules);
 
@@ -163,6 +168,11 @@ public static class ScheduleResolver
         // aunque ninguna regla tenga un limite ahi.
         var boundaries = new SortedSet<int> { 0 };
         var warning = Math.Clamp(warningMinutes, 0, ScheduleRule.MinutesPerDay - 1);
+
+        if (warnBeforeMidnight && warning > 0)
+        {
+            boundaries.Add(ScheduleRule.MinutesPerDay - warning);
+        }
 
         foreach (var rule in rules)
         {

@@ -40,6 +40,11 @@ public class PluginConfiguration : BasePluginConfiguration
     public ScheduleRule[] Rules { get; set; } = Array.Empty<ScheduleRule>();
 
     /// <summary>
+    /// Gets or sets las bibliotecas que solo se ven en ciertas fechas.
+    /// </summary>
+    public SeasonalLibrary[] SeasonalLibraries { get; set; } = Array.Empty<SeasonalLibrary>();
+
+    /// <summary>
     /// Gets or sets a value indicating whether hay que cortar lo que se este
     /// reproduciendo cuando una regla deja de permitirlo.
     /// </summary>
