@@ -584,10 +584,10 @@
                             page.querySelector('#StopPlayback').checked = !!config.StopPlayback;
                             page.querySelector('#WarningMinutes').value = config.WarningMinutes || 0;
 
-                            container.innerHTML = '';
+                            container.replaceChildren();
                             (config.Rules || []).forEach(function (rule) { renderRule(rule, false); });
 
-                            seasonsContainer.innerHTML = '';
+                            seasonsContainer.replaceChildren();
                             (config.SeasonalLibraries || []).forEach(function (season) { renderSeason(season, false); });
                             updateCounts();
 
